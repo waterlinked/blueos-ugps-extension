@@ -41,6 +41,7 @@ class UgpsExtension:
             time.sleep(0.05)
             if time.time() > last_config_update + 5:
                 # Check if UGPS configuration changed every 5s
+                last_config_update = time.time()
                 self.ugps.fetch_ugps_config()
 
             if time.time() > last_position_update + update_period:
