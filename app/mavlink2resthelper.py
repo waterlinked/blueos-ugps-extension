@@ -175,11 +175,12 @@ class Mavlink2RestBase:
 
 
 class Mavlink2RestHelper(Mavlink2RestBase):
+    # The Topside reports the fix quality of an NMEA GGA sentence, MAVLink expects a GPS_FIX_TYPE.
+    # Only the values ArduSub would wrongly read as "no fix" or "2D fix" are translated.
+    # All other values are passed on unchanged, as before.
     GGA_to_MAVLink_fix = {
-        0: 0,  # No fix
         1: 3,  # GPS fix --> 3D fix
-        2: 4,  # DGPS fix
-        4: 5,  # RTK fix
+        2: 4,  # DGPS fix --> DGPS
     }
 
     def get_depth(self, use_alt_depth=False):
@@ -231,7 +232,8 @@ class Mavlink2RestHelper(Mavlink2RestBase):
                 logger.debug(f"fix_type={fix_type} from Topside GPS. static={ugps_connection.config_gps_static} args.ignore_gps={args.ignore_gps}")
             # use (onboard) GPS fixtype as default
             else:
-                fix_type = GGA_to_MAVLink_fix.get(global_locator_position['fix_quality'])
+                fix_quality = global_locator_position['fix_quality']
+                fix_type = self.GGA_to_MAVLink_fix.get(fix_quality, fix_quality)
                 logger.debug(f"fix_type={fix_type} from Topside GPS.")
 
             # when acoustic position is not valid, fix_type is set to 0
