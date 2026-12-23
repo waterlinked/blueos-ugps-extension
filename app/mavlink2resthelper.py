@@ -35,7 +35,7 @@ class Mavlink2RestBase:
         logger.debug(f"Request url: {full_url}")
         response = None
         try:
-            response = requests.get(full_url)
+            response = requests.get(full_url, timeout=1)
             if response.status_code == 200:
                 logger.debug(f"Got response: {response.text}")
                 if response.text == "None":
@@ -100,7 +100,7 @@ class Mavlink2RestBase:
         logger.debug(f"Request url: {full_url} json: {json}")
         response = None
         try:
-            response = requests.post(full_url, json=json)
+            response = requests.post(full_url, json=json, timeout=1)
             if response.status_code == 200:
                 logger.debug(f"Got response: {response.reason}")
                 return True
