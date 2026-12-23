@@ -15,6 +15,9 @@ class UgpsConnection:
     def __init__(self, host: str = "https://demo.waterlinked.com"):
         # store host
         self.host = host
+        # one session for all requests, so the TCP connection to the Topside is kept open and
+        # reused instead of being opened and closed for every request
+        self.session = requests.Session()
 
         # settings of the UGPS Topside: read through API
         self.config_gps_static = False
@@ -30,7 +33,7 @@ class UgpsConnection:
         logger.debug(f"Request url: {full_url}")
         response = None
         try:
-            response = requests.get(full_url, timeout=1)
+            response = self.session.get(full_url, timeout=1)
             if response.status_code == 200:
                 logger.debug(f"Got response: {response.text}")
                 if response.text == "None":
@@ -52,7 +55,7 @@ class UgpsConnection:
         logger.debug(f"Request url: {full_url} json: {json}")
         response = None
         try:
-            response = requests.put(full_url, json=json, timeout=1)
+            response = self.session.put(full_url, json=json, timeout=1)
             if response.status_code == 200:
                 logger.debug(f"Got response: {response.reason}")
                 return True
@@ -71,7 +74,7 @@ class UgpsConnection:
         while True:
             logger.info("Scanning for Water Linked underwater GPS...")
             try:
-                requests.get(self.host + "/api/v1/about/", timeout=1)
+                self.session.get(self.host + "/api/v1/about/", timeout=1)
                 break
             except Exception as e:
                 logger.debug(f"Got {e}")
