@@ -21,6 +21,7 @@ class UgpsConnection:
 
         # settings of the UGPS Topside: read through API
         self.config_gps_static = False
+        self.config_gps_external = False
         self.config_compass_static = False
         self.host_is_demo = "demo" in host
 
@@ -114,14 +115,18 @@ class UgpsConnection:
             return False
         try:
             gps_static = cfg["gps"] == "static"
+            gps_external = cfg["gps"] == "external"
             compass_static = cfg["compass"] == "static"
         except Exception:
             logger.error("UGPS Config format unexpected")
             return False
 
-        if is_init or self.config_gps_static != gps_static or self.config_compass_static != compass_static:
-            logger.info(f"Updating configuration to gps_static={gps_static} compass_static={compass_static}")
+        if is_init or self.config_gps_static != gps_static or self.config_gps_external != gps_external \
+                or self.config_compass_static != compass_static:
+            logger.info(f"Updating configuration to gps_static={gps_static} gps_external={gps_external} "
+                        f"compass_static={compass_static}")
             self.config_gps_static = gps_static
+            self.config_gps_external = gps_external
             self.config_compass_static = compass_static
         return True
 

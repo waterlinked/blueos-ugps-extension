@@ -175,12 +175,22 @@ class Mavlink2RestBase:
 
 
 class Mavlink2RestHelper(Mavlink2RestBase):
-    # The Topside reports the fix quality of an NMEA GGA sentence, MAVLink expects a GPS_FIX_TYPE.
-    # Only the values ArduSub would wrongly read as "no fix" or "2D fix" are translated.
-    # All other values are passed on unchanged, as before.
+    # With an external GPS the Topside passes on the fix quality it is given, normally the
+    # fix quality of an NMEA GGA sentence. MAVLink expects a GPS_FIX_TYPE.
+    # Same translation as ArduPilot's own NMEA driver (AP_GPS_NMEA).
+    # Values not in the table are passed on unchanged.
+    # With its onboard GPS the Topside reports 0 = unknown, 1 = no fix, 2 = 2D fix, 3 = 3D fix,
+    # which is used as it is.
     GGA_to_MAVLink_fix = {
+        0: 1,  # Fix not available --> No fix
         1: 3,  # GPS fix --> 3D fix
-        2: 4,  # DGPS fix --> DGPS
+        2: 4,  # Differential GPS fix --> DGPS
+        3: 3,  # PPS fix --> 3D fix
+        4: 6,  # Real Time Kinematic, fixed integers --> RTK fixed
+        5: 5,  # Float RTK --> RTK float
+        6: 1,  # Estimated (dead reckoning) --> No fix
+        7: 3,  # Manual input mode --> 3D fix
+        8: 3,  # Simulation mode --> 3D fix
     }
 
     def get_depth(self, use_alt_depth=False):
@@ -232,9 +242,10 @@ class Mavlink2RestHelper(Mavlink2RestBase):
                 logger.debug(f"fix_type={fix_type} from Topside GPS. static={ugps_connection.config_gps_static} args.ignore_gps={args.ignore_gps}")
             # use (onboard) GPS fixtype as default
             else:
-                fix_quality = global_locator_position['fix_quality']
-                fix_type = self.GGA_to_MAVLink_fix.get(fix_quality, fix_quality)
-                logger.debug(f"fix_type={fix_type} from Topside GPS.")
+                fix_type = global_locator_position['fix_quality']
+                if ugps_connection.config_gps_external:
+                    fix_type = self.GGA_to_MAVLink_fix.get(fix_type, fix_type)
+                logger.debug(f"fix_type={fix_type} from Topside GPS. external={ugps_connection.config_gps_external}")
 
             # when acoustic position is not valid, fix_type is set to 0
             # ignore_acoustic can override position_valid if necessary
